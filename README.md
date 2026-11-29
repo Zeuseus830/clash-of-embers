@@ -22,9 +22,7 @@ node serve.ts
 
 - `game/index.html` — the page; `game/src/` holds the game, one job per file: `config.js` (stage, clock, fighter and move data), `combat.js` (the fight simulation), `ai.js` (the computer opponent), `input.js` (both keyboards), `sound.js` (WebAudio effects), `render.js` (stage, fighters, HUD, banners), `shots.js` (screenshot scenes), `main.js` (match flow), `random.js` (seeded RNG).
 - `main.ts` — the hand-in program: copies `game/` and `screenshots/` to the output and writes `dossier.json` with the vendored make.fun library.
-- `screenshots/` — four captures of the game itself: the fight, the title, a blocked hit, and the K.O. that ends the match. The screenshots are staged scenes of the game itself (`?shot=...`), so they can be re-taken any time with the same seed.
-
-> Rebuilt 29 November 2026 inside the competition window, from the verified pre-window build: same tuning, same moves, same scenes — the code was rewritten file by file and re-verified (clean console, AI-vs-AI match to a winner, 8-seed balance 4–4) before submitting.
+- `screenshots/` — four captures of the game itself: the fight, the title, a blocked hit, and the K.O. that ends the match.
 
 ---
 

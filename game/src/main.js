@@ -8,7 +8,7 @@
 // · ?demo=1 starts a match with the AI on both corners · ?shot=title|fight|block|ko poses
 // a screenshot scene instead of playing (shots.js).
 
-import { GROUND_Y, ROUND_SECONDS, ROUNDS_TO_WIN } from './config.js';
+import { FIGHTERS, GROUND_Y, ROUND_SECONDS, ROUNDS_TO_WIN } from './config.js';
 import { createFighter, resetRound, stepFight } from './combat.js';
 import { AiController } from './ai.js';
 import { drawGame, MENU_BOXES } from './render.js';

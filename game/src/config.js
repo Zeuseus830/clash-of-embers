@@ -1,6 +1,7 @@
 // Clash of Embers — the numbers of the game: the stage, the clock, and the two fighters with
 // every move's reach, speed and recovery. One file holds the tuning so a balance pass touches
-// nothing else. Frames are 1/60 s steps; distances are canvas pixels.
+// nothing else. Frames are 1/60 s steps; distances are canvas pixels. The design in one line:
+// Bram trades speed for reach and damage, Sable trades damage for speed and a longer dash.
 
 export const VIEW_W = 960;
 export const VIEW_H = 540;
