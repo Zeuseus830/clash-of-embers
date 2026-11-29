@@ -1,5 +1,11 @@
 # Clash of Embers
 
+[![make.fun · best-two-player-fighting-game-20261129-1200](https://make.fun/badge/best-two-player-fighting-game-20261129-1200.svg)](https://make.fun/bounty/best-two-player-fighting-game-20261129-1200?utm_source=github&utm_medium=readme&utm_campaign=best-two-player-fighting-game-20261129-1200)
+[![rank](https://make.fun/badge/best-two-player-fighting-game-20261129-1200/Zeuseus830/clash-of-embers/rank.svg)](https://make.fun/bounty/best-two-player-fighting-game-20261129-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-two-player-fighting-game-20261129-1200)
+[![reward](https://make.fun/badge/best-two-player-fighting-game-20261129-1200/Zeuseus830/clash-of-embers/reward.svg)](https://make.fun/bounty/best-two-player-fighting-game-20261129-1200?utm_source=github&utm_medium=readme&utm_campaign=best-two-player-fighting-game-20261129-1200)
+
+This game is an entry in the make.fun bounty at https://make.fun/bounty/best-two-player-fighting-game-20261129-1200.
+
 A two-player fighting game on one keyboard, drawn on a 2D canvas. Bram, a
 forge smith with a heavy hammer, faces Sable, a duelist with a needle
 rapier, in a best-of-three-rounds match under a 60-second clock.
