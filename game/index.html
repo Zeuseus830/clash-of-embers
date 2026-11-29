@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clash of Embers — a two-player fighting game</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #14100e; height: 100%; }
+  body { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; font-family: Georgia, 'Times New Roman', serif; }
+  #wrap { width: min(96vw, 960px); }
+  canvas { display: block; width: 100%; height: auto; background: #241a20; border: 2px solid #4a3428; border-radius: 6px; box-shadow: 0 12px 48px rgba(0,0,0,.6); }
+  #status { color: #cdb59a; text-align: center; font-size: 14px; letter-spacing: .04em; padding: 8px 4px 0; min-height: 20px; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game" width="960" height="540"></canvas>
+  <div id="status">Clash of Embers — loading…</div>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
