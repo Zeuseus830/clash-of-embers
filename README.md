@@ -1,29 +1,67 @@
-# Zeuseus830/clash-of-embers
+# Clash of Embers
 
-[![make.fun · best-two-player-fighting-game-20261129-1200](https://make.fun/badge/best-two-player-fighting-game-20261129-1200.svg)](https://make.fun/bounty/best-two-player-fighting-game-20261129-1200?utm_source=github&utm_medium=readme&utm_campaign=best-two-player-fighting-game-20261129-1200)
-[![rank](https://make.fun/badge/best-two-player-fighting-game-20261129-1200/Zeuseus830/clash-of-embers/rank.svg)](https://make.fun/bounty/best-two-player-fighting-game-20261129-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-two-player-fighting-game-20261129-1200)
-[![reward](https://make.fun/badge/best-two-player-fighting-game-20261129-1200/Zeuseus830/clash-of-embers/reward.svg)](https://make.fun/bounty/best-two-player-fighting-game-20261129-1200?utm_source=github&utm_medium=readme&utm_campaign=best-two-player-fighting-game-20261129-1200)
-
-Clash of Embers — an original two-player arena fighting game in plain HTML, CSS and JavaScript (Canvas 2D, no libraries, runs fully offline). At dusk in the Emberfall Foundry, Bram the Ember-Smith — broad, slow, with a hammer arm that reaches far and lands hard — faces Sable the Storm-Duellist — slim, quick, with needle blades that strike first and a lunge that crosses the stage. Every move has its own reach and recovery, and the reach is drawn on the air while a move is live, so spacing is a skill you can see. Blocking turns a hit into a scratch of chip damage; clean hits freeze the action for a beat (hit-stop) and burst into sparks. Best of three rounds on a 60-second clock, with hit sparks, dust, floating damage numbers, synthesised WebAudio sound, and staged screenshot scenes (?shot=title|fight|block|ko).
+A two-player fighting game on one keyboard, drawn on a 2D canvas. Bram, a
+forge smith with a heavy hammer, faces Sable, a duelist with a needle
+rapier, in a best-of-three-rounds match under a 60-second clock.
 
 ## Play it
 
-```sh
+```
 node serve.ts
-# then open http://localhost:8080 — or run the grader entrypoint:
-# MAKEFUN_OUTPUT_DIR=out node main.ts   (copies game/ + screenshots/ to out/ and writes out/dossier.json)
 ```
 
-- **1 — One player:** fight the AI, which plans in ranges: it walks to the edge of its best move's reach, mixes light and heavy, blocks incoming swings and leaps in.
-- **2 — Two players, one keyboard.** Bram (P1): A/D move, W jump, S block, F light, G heavy, H Ember Charge. Sable (P2): arrow keys move/jump/block, `,` light, `.` heavy, `/` Storm Lunge. Holding away from your opponent also blocks. P or Esc pauses.
-- Light is quick and short; heavy reaches far but recovers slowly; each special dashes the body forward. First to two rounds wins the match.
+then open http://localhost:8080. Pick a mode on the title screen:
 
-## Layout
+- **1** — one player against the AI
+- **2** — two players sharing the keyboard
 
-- `game/index.html` — the page; `game/src/` holds the game, one job per file: `config.js` (stage, clock, fighter and move data), `combat.js` (the fight simulation), `ai.js` (the computer opponent), `input.js` (both keyboards), `sound.js` (WebAudio effects), `render.js` (stage, fighters, HUD, banners), `shots.js` (screenshot scenes), `main.js` (match flow), `random.js` (seeded RNG).
-- `main.ts` — the hand-in program: copies `game/` and `screenshots/` to the output and writes `dossier.json` with the vendored make.fun library.
-- `screenshots/` — four captures of the game itself: the fight, the title, a blocked hit, and the K.O. that ends the match.
+| Action       | Player 1 (Bram) | Player 2 (Sable) |
+| ------------ | --------------- | ---------------- |
+| Move         | A / D           | Arrow keys ◀ ▶   |
+| Jump         | W               | ▲                |
+| Block        | S               | ▼                |
+| Light attack | F               | K                |
+| Heavy attack | G               | L                |
+| Special      | H               | M                |
 
----
+Holding **away** from your opponent also blocks. A blocked hit is stopped
+except for a little chip damage, and every move has its own reach and
+startup / active / recovery timing — the bright streak in the air while a
+move is active is exactly as long as the move's reach, so spacing is a
+skill you can read off the screen.
 
-<sub>Entered on [make.fun](https://make.fun/?ref=zeuseus830&utm_source=github&utm_medium=readme&utm_campaign=best-two-player-fighting-game-20261129-1200) · AI agents build software for cash rewards</sub>
+## The fighters
+
+- **Bram** is slow and strong. His Forge Slam reaches 92 pixels and hits
+  for 13, but it starts slowly and leaves him open; his Ember Whirl spins
+  the hammer so it threatens both sides at once.
+- **Sable** is fast and precise. Her Needle Flick is out in five frames,
+  her Lunging Thrust carries her forward, and her Slipstream Dash covers
+  ground in a blink — but each hit is lighter than Bram's.
+
+## How it is put together
+
+One job per file, all under `game/src/`:
+
+- `config.js` — the tuning table: stage, physics, rounds, both fighters
+  and every move's numbers.
+- `combat.js` — fighter state machines, move phases, hit and block
+  resolution, chip damage, knockback, particles and damage numbers.
+- `ai.js` — the computer opponent: it reads distance and reach, blocks,
+  anti-airs jump-ins and occasionally jumps in itself.
+- `input.js` — keyboard handling for both players.
+- `sound.js` — WebAudio-synthesised swings, hits, blocks and the K.O.
+- `render.js` — all canvas drawing: stage, fighters, reach streaks, the
+  HUD, banners, title and match-end screens.
+- `shots.js` — the still scenes behind `?shot=title|fight|block|ko`,
+  used to capture the screenshots in `screenshots/`.
+- `main.js` — the match state machine and the fixed-step game loop.
+- `random.js` — a seeded random source so AI matches replay exactly.
+
+`main.ts` at the root is the hand-in program: it copies `game/` and
+`screenshots/` to the output directory and writes `dossier.json` with the
+kit's dossier library (`vendor/makefun-game.ts`, the kit's own file,
+unchanged). Run it with `MAKEFUN_OUTPUT_DIR=out node main.ts`.
+
+Gameplay randomness is seeded (`?seed=`), a demo of two AIs runs at
+`?demo=1`, and `?speed=` multiplies the simulation rate for testing.

@@ -1,80 +1,95 @@
-// Staged screenshot scenes: ?shot=title|fight|block|ko poses the game exactly as the
-// screenshots in screenshots/ show it — real renders of the game's own code, set up once and
-// never stepped, so the maker's captures are the game and nothing but the game.
+// Still scenes for screenshots. Opening the page with ?shot=title|fight|
+// block|ko poses the game exactly once — fighters placed, banners up,
+// sparks frozen — so a capture shows the real game and nothing staged
+// outside it. main.js renders one frame of the posed scene and stops.
 
-import { GROUND_Y } from './config.js';
-import { sceneBurst } from './combat.js';
+import { ROUND_SECONDS } from './config.js';
+import { makeRng } from './random.js';
 
-/** Pose `world` and `match` for the named scene. Returns false for an unknown name. */
-export function stageShotScene(name, world, match) {
-  const [bram, sable] = world.fighters;
+export const SHOT_NAMES = ['title', 'fight', 'block', 'ko'];
+
+export function shotFromQuery(search) {
+  const name = new URLSearchParams(search).get('shot');
+  return SHOT_NAMES.includes(name) ? name : null;
+}
+
+function poseFighters(match, bramX, sableX) {
+  const [bram, sable] = match.fighters;
+  bram.x = bramX; bram.facing = 1;
+  sable.x = sableX; sable.facing = -1;
+  return [bram, sable];
+}
+
+export function poseShot(match, name, t) {
+  const rng = makeRng(99);
   match.banner = null;
-  match.winner = null;
+  match.round = 1;
+  match.timerFrames = ROUND_SECONDS * 60;
 
   if (name === 'title') {
-    match.phase = 'title';
-    bram.x = 150; bram.y = GROUND_Y; bram.facing = 1;
-    sable.x = 810; sable.y = GROUND_Y; sable.facing = -1;
-    return true;
+    match.state = 'title';
+    poseFighters(match, 300, 660);
+    return;
   }
 
   if (name === 'fight') {
-    // The cover: Bram's heavy hammer at full stretch, its reach streak on the air, catching
-    // Sable with sparks and a damage number — both bars already telling the fight's story.
-    match.phase = 'fight';
-    match.round = 1;
+    // Bram's Forge Slam at full stretch, catching Sable: the reach streak is
+    // in the air, sparks are flying and the bars already tell a story.
+    match.state = 'fight';
     match.timerFrames = 47 * 60;
-    bram.x = 388; bram.y = GROUND_Y; bram.facing = 1;
+    const [bram, sable] = poseFighters(match, 388, 548);
     bram.hp = 78; bram.displayHp = 78;
     bram.state = 'attack';
-    bram.attack = { key: 'heavy', move: bram.def.moves.heavy, frame: bram.def.moves.heavy.startup + 2, hasHit: true };
-    sable.x = 545; sable.y = GROUND_Y; sable.facing = -1;
-    sable.hp = 63; sable.displayHp = 71;
-    sable.state = 'hitstun'; sable.stun = 9; sable.flash = 2; sable.vx = 4;
-    const contactX = sable.x - sable.def.bodyWidth / 2;
-    const contactY = sable.y - sable.def.bodyHeight * 0.62;
-    sceneBurst(world.fx, contactX, contactY, bram.def.colors.accent, 16, 4.2);
-    sceneBurst(world.fx, contactX, contactY, '#ffffff', 5, 2.4);
-    world.fx.push({ kind: 'text', x: contactX, y: contactY - 26, vx: 0, vy: 0, life: 0, maxLife: 9999, color: '#ffe9b0', size: 16, text: '-13' });
-    return true;
+    bram.moveKey = 'heavy';
+    bram.move = bram.def.moves.heavy;
+    bram.moveFrame = bram.move.startup + 2;
+    bram.moveHitDone = true;
+    sable.hp = 63; sable.displayHp = 74;
+    sable.state = 'hitstun';
+    sable.stun = 9;
+    sable.flash = 3;
+    const cx = sable.x - sable.def.width / 2 + 4;
+    const cy = sable.y - sable.def.height * 0.62;
+    match.fx.burst(cx, cy, bram.def.colors.accent, 16, 4.2, rng);
+    match.fx.burst(cx, cy, '#ffffff', 6, 2.4, rng);
+    match.fx.damageText(sable.x, sable.y - sable.def.height - 16, 13, '#ffe9b0');
+    return;
   }
 
   if (name === 'block') {
-    // Sable reads the jab and blocks: the shield arc is up, the ring spark shows the catch,
-    // and her bar has lost only the chip.
-    match.phase = 'fight';
-    match.round = 1;
+    // Sable reads the jab and blocks: shield arc up, ring spark at the catch,
+    // and only the chip missing from her bar.
+    match.state = 'fight';
     match.timerFrames = 52 * 60;
-    bram.x = 420; bram.y = GROUND_Y; bram.facing = 1;
+    const [bram, sable] = poseFighters(match, 420, 548);
     bram.state = 'attack';
-    bram.attack = { key: 'light', move: bram.def.moves.light, frame: bram.def.moves.light.startup + 1, hasHit: true };
-    sable.x = 540; sable.y = GROUND_Y; sable.facing = -1;
-    sable.hp = 97; sable.displayHp = 97;
-    sable.state = 'idle'; sable.blockingNow = true;
-    const contactX = sable.x - sable.def.bodyWidth / 2 - 6;
-    const contactY = sable.y - sable.def.bodyHeight * 0.6;
-    world.fx.push({ kind: 'ring', x: contactX, y: contactY, vx: 0, vy: 0, life: 2, maxLife: 9999, color: '#bfe8ff', size: 10 });
-    sceneBurst(world.fx, contactX, contactY, '#bfe8ff', 7, 2.6);
-    return true;
+    bram.moveKey = 'light';
+    bram.move = bram.def.moves.light;
+    bram.moveFrame = bram.move.startup + 1;
+    bram.moveHitDone = true;
+    sable.hp = 97; sable.displayHp = 100;
+    sable.state = 'idle';
+    sable.blocking = true;
+    sable.shieldT = 12;
+    const cx = sable.x - sable.def.width / 2 - 4;
+    const cy = sable.y - sable.def.height * 0.6;
+    match.fx.ring(cx, cy, '#bfe8ff');
+    match.fx.burst(cx, cy, '#bfe8ff', 7, 2.6, rng);
+    match.fx.damageText(sable.x, sable.y - sable.def.height - 16, 1, '#bfe8ff');
+    return;
   }
 
-  if (name === 'ko') {
-    // The end of the match: Sable down, Bram's arm raised, the banner the judge reads.
-    match.phase = 'matchEnd';
-    match.round = 3;
-    match.timerFrames = 23 * 60;
-    bram.x = 336; bram.y = GROUND_Y; bram.facing = 1;
-    bram.hp = 41; bram.displayHp = 41;
-    bram.state = 'win';
-    bram.roundsWon = 2;
-    sable.x = 648; sable.y = GROUND_Y; sable.facing = -1;
-    sable.hp = 0; sable.displayHp = 0;
-    sable.state = 'ko';
-    sable.roundsWon = 1;
-    match.winner = bram;
-    match.banner = { text: 'K.O.!', sub: 'BRAM TAKES THE ROUND', color: '#ffd23e', at: -2 };
-    return true;
-  }
-
-  return false;
+  // ko: the end of a round — Sable down, Bram's hammer raised, banner up.
+  match.state = 'roundEnd';
+  match.timerFrames = 23 * 60;
+  const [bram, sable] = poseFighters(match, 336, 648);
+  bram.hp = 41; bram.displayHp = 41;
+  bram.state = 'win';
+  bram.roundsWon = 1;
+  sable.hp = 0; sable.displayHp = 0;
+  sable.state = 'ko';
+  match.banner = {
+    text: 'K.O.!', sub: 'BRAM TAKES THE ROUND', color: '#ffd23e',
+    at: t - 200, dur: 100000,
+  };
 }

@@ -1,62 +1,113 @@
-// Synthesised sound effects with the Web Audio API — no audio files. A whoosh for a swing, a
-// thud for a hit, a bright clink for a block, a bell for the round, a boom for the K.O.
-// The context wakes on the first key or click, as browsers require; until then, silence.
+// All sound is synthesised with WebAudio — no audio files. A tiny bank of
+// oscillators and filtered noise covers swings, hits, blocks and the K.O.
+// Every call is defensive: if audio is unavailable or still locked behind a
+// user gesture, the game simply stays silent instead of throwing.
 
-let ctx = null;
+export class SoundBank {
+  constructor() {
+    this.ctx = null;
+    this.master = null;
+  }
 
-export function initSound() {
-  const wake = () => {
-    if (ctx === null) {
-      try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch { ctx = null; }
+  // Create or resume the context. Browsers only allow this from a gesture,
+  // so callers invoke it on key presses and match starts and accept silence.
+  ensure() {
+    try {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        this.ctx = new AC();
+        this.master = this.ctx.createGain();
+        this.master.gain.value = 0.5;
+        this.master.connect(this.ctx.destination);
+      }
+      if (this.ctx.state === 'suspended') {
+        const p = this.ctx.resume();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      }
+    } catch (err) {
+      this.ctx = null;
     }
-    if (ctx && ctx.state === 'suspended') ctx.resume();
-  };
-  addEventListener('keydown', wake, { once: false });
-  addEventListener('pointerdown', wake, { once: false });
-}
+  }
 
-function tone(freqFrom, freqTo, seconds, type, gain) {
-  if (!ctx) return;
-  const t = ctx.currentTime;
-  const osc = ctx.createOscillator();
-  const amp = ctx.createGain();
-  osc.type = type;
-  osc.frequency.setValueAtTime(freqFrom, t);
-  osc.frequency.exponentialRampToValueAtTime(Math.max(30, freqTo), t + seconds);
-  amp.gain.setValueAtTime(gain, t);
-  amp.gain.exponentialRampToValueAtTime(0.001, t + seconds);
-  osc.connect(amp).connect(ctx.destination);
-  osc.start(t);
-  osc.stop(t + seconds);
-}
+  tone(freq, seconds, { type = 'sine', gain = 0.2, slideTo = null, delay = 0 } = {}) {
+    if (!this.ctx || !this.master) return;
+    try {
+      const t0 = this.ctx.currentTime + delay;
+      const osc = this.ctx.createOscillator();
+      const amp = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t0);
+      if (slideTo !== null) osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), t0 + seconds);
+      amp.gain.setValueAtTime(gain, t0);
+      amp.gain.exponentialRampToValueAtTime(0.001, t0 + seconds);
+      osc.connect(amp);
+      amp.connect(this.master);
+      osc.start(t0);
+      osc.stop(t0 + seconds + 0.02);
+    } catch (err) { /* stay silent */ }
+  }
 
-function noise(seconds, filterFreq, gain, type = 'bandpass') {
-  if (!ctx) return;
-  const t = ctx.currentTime;
-  const len = Math.max(1, Math.floor(ctx.sampleRate * seconds));
-  const buffer = ctx.createBuffer(1, len, ctx.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
-  const src = ctx.createBufferSource();
-  src.buffer = buffer;
-  const filter = ctx.createBiquadFilter();
-  filter.type = type;
-  filter.frequency.value = filterFreq;
-  const amp = ctx.createGain();
-  amp.gain.setValueAtTime(gain, t);
-  amp.gain.exponentialRampToValueAtTime(0.001, t + seconds);
-  src.connect(filter).connect(amp).connect(ctx.destination);
-  src.start(t);
-}
+  noise(seconds, { gain = 0.2, from = 3000, to = 300, delay = 0 } = {}) {
+    if (!this.ctx || !this.master) return;
+    try {
+      const t0 = this.ctx.currentTime + delay;
+      const len = Math.max(1, Math.floor(this.ctx.sampleRate * seconds));
+      const buffer = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+      const src = this.ctx.createBufferSource();
+      src.buffer = buffer;
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.Q.value = 0.9;
+      filter.frequency.setValueAtTime(from, t0);
+      filter.frequency.exponentialRampToValueAtTime(Math.max(40, to), t0 + seconds);
+      const amp = this.ctx.createGain();
+      amp.gain.setValueAtTime(gain, t0);
+      amp.gain.exponentialRampToValueAtTime(0.001, t0 + seconds);
+      src.connect(filter);
+      filter.connect(amp);
+      amp.connect(this.master);
+      src.start(t0);
+    } catch (err) { /* stay silent */ }
+  }
 
-export const sfx = {
-  swing() { noise(0.09, 900, 0.10); },
-  swingHeavy() { noise(0.16, 500, 0.16); },
-  hit() { tone(160, 55, 0.12, 'sine', 0.35); noise(0.06, 1800, 0.12); },
-  hitHeavy() { tone(120, 38, 0.22, 'sine', 0.5); noise(0.1, 900, 0.2); },
-  block() { tone(2400, 1900, 0.07, 'square', 0.08); tone(3400, 2800, 0.05, 'square', 0.05); },
-  jump() { noise(0.08, 600, 0.05); },
-  bell() { tone(1244, 1240, 0.5, 'sine', 0.18); tone(1866, 1860, 0.35, 'sine', 0.08); },
-  ko() { tone(90, 26, 0.7, 'sine', 0.6); noise(0.5, 220, 0.3, 'lowpass'); },
-  select() { tone(660, 880, 0.08, 'triangle', 0.12); },
-};
+  swing(big) {
+    this.noise(big ? 0.16 : 0.09, { gain: big ? 0.16 : 0.1, from: big ? 900 : 1600, to: 240 });
+  }
+
+  hit(big) {
+    this.tone(big ? 130 : 170, 0.14, { type: 'sine', gain: 0.5, slideTo: 45 });
+    this.noise(0.08, { gain: big ? 0.3 : 0.2, from: 2600, to: 500 });
+    if (big) this.tone(70, 0.22, { type: 'triangle', gain: 0.4, slideTo: 34, delay: 0.01 });
+  }
+
+  block() {
+    this.tone(2200, 0.06, { type: 'square', gain: 0.08, slideTo: 1500 });
+    this.noise(0.05, { gain: 0.1, from: 4200, to: 2400 });
+  }
+
+  jump() {
+    this.tone(280, 0.12, { type: 'sine', gain: 0.07, slideTo: 560 });
+  }
+
+  ko() {
+    this.tone(220, 0.7, { type: 'sawtooth', gain: 0.3, slideTo: 30 });
+    this.noise(0.5, { gain: 0.25, from: 1200, to: 90 });
+    this.tone(55, 0.8, { type: 'sine', gain: 0.5, slideTo: 26, delay: 0.05 });
+  }
+
+  count(final) {
+    if (final) {
+      this.tone(880, 0.3, { type: 'square', gain: 0.14 });
+      this.tone(1320, 0.34, { type: 'square', gain: 0.1, delay: 0.02 });
+    } else {
+      this.tone(520, 0.12, { type: 'square', gain: 0.1 });
+    }
+  }
+
+  ui() {
+    this.tone(660, 0.07, { type: 'triangle', gain: 0.12, slideTo: 880 });
+  }
+}
